@@ -1,51 +1,113 @@
 "use client";
 
 import Link from "next/link";
-import { Search, ShoppingBag, User } from "lucide-react";
-import { useCartStore } from "../store/useCartStore";
+import { Search, Heart, ShoppingBag, User, Menu, X } from "lucide-react";
+import { motion, useScroll, useMotionValueEvent } from "framer-motion";
+import { useState } from "react";
 
 export function Navbar() {
-  const { toggleCart, items } = useCartStore();
-  
-  const totalItems = items.reduce((acc, item) => acc + item.quantity, 0);
+  const [scrolled, setScrolled] = useState(false);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const { scrollY } = useScroll();
+
+  useMotionValueEvent(scrollY, "change", (latest) => {
+    setScrolled(latest > 40);
+  });
+
+  const navLinks = [
+    { href: "/catalog", label: "Explore" },
+    { href: "/catalog", label: "Collections" },
+    { href: "/catalog", label: "Bespoke" },
+  ];
 
   return (
-    <nav className="fixed top-0 left-0 right-0 z-40 bg-background/80 backdrop-blur-md border-b border-border">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between px-6 lg:px-8">
-        
+    <motion.header
+      initial={{ y: -100 }}
+      animate={{ y: 0 }}
+      transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+      className={`fixed top-0 left-0 right-0 z-50 transition-all duration-500 ${
+        scrolled
+          ? "bg-[rgba(5,5,5,0.8)] backdrop-blur-2xl border-b border-[rgba(255,255,255,0.05)]"
+          : "bg-transparent"
+      }`}
+    >
+      <div className="mx-auto flex h-16 max-w-[1400px] items-center justify-between px-6">
         {/* Logo */}
-        <Link href="/" className="text-2xl font-semibold tracking-tighter text-foreground">
-          Luxe<span className="font-serif italic text-muted-foreground">Vend</span>
+        <Link href="/" className="flex items-center gap-1">
+          <span className="text-lg font-bold tracking-tight text-white">
+            LUXE
+          </span>
+          <span className="text-lg font-light tracking-tight text-accent">
+            VEND
+          </span>
         </Link>
 
-        {/* Links */}
-        <div className="hidden md:flex gap-8 text-sm font-medium text-muted-foreground">
-          <Link href="/catalog" className="hover:text-foreground transition-colors">Catalog</Link>
-          <Link href="/categories" className="hover:text-foreground transition-colors">Categories</Link>
-          <Link href="/about" className="hover:text-foreground transition-colors">About</Link>
-        </div>
+        {/* Center Nav */}
+        <nav className="hidden md:flex items-center gap-8">
+          {navLinks.map((link) => (
+            <Link
+              key={link.label}
+              href={link.href}
+              className="text-[13px] font-medium text-muted tracking-wide uppercase transition-colors duration-300 hover:text-white"
+            >
+              {link.label}
+            </Link>
+          ))}
+        </nav>
 
-        {/* Actions */}
-        <div className="flex items-center gap-4">
-          <button className="text-muted-foreground hover:text-foreground transition-colors">
-            <Search className="h-5 w-5" />
+        {/* Right Actions */}
+        <div className="flex items-center gap-2">
+          {/* Search */}
+          <button className="hidden sm:flex h-9 items-center gap-2 rounded-xl bg-[rgba(255,255,255,0.04)] border border-[rgba(255,255,255,0.06)] px-4 text-xs text-muted transition-all hover:bg-[rgba(255,255,255,0.08)] hover:border-[rgba(255,255,255,0.1)] cursor-pointer">
+            <Search className="h-3.5 w-3.5" />
+            <span className="hidden lg:inline">Search LuxeVend...</span>
+            <kbd className="hidden lg:inline ml-4 rounded bg-[rgba(255,255,255,0.06)] px-1.5 py-0.5 text-[10px] text-[#555] font-mono">
+              ⌘K
+            </kbd>
           </button>
-          <button className="text-muted-foreground hover:text-foreground transition-colors">
-            <User className="h-5 w-5" />
+
+          <button className="flex h-9 w-9 items-center justify-center rounded-xl text-muted transition-colors hover:text-white hover:bg-[rgba(255,255,255,0.05)] cursor-pointer">
+            <Heart className="h-4 w-4" />
           </button>
-          <button 
-            onClick={toggleCart}
-            className="relative text-muted-foreground hover:text-foreground transition-colors"
+          <button className="flex h-9 w-9 items-center justify-center rounded-xl text-muted transition-colors hover:text-white hover:bg-[rgba(255,255,255,0.05)] cursor-pointer">
+            <ShoppingBag className="h-4 w-4" />
+          </button>
+          <button className="flex h-9 w-9 items-center justify-center rounded-xl text-muted transition-colors hover:text-white hover:bg-[rgba(255,255,255,0.05)] cursor-pointer">
+            <User className="h-4 w-4" />
+          </button>
+
+          {/* Mobile menu toggle */}
+          <button
+            onClick={() => setMenuOpen(!menuOpen)}
+            className="flex md:hidden h-9 w-9 items-center justify-center rounded-xl text-muted hover:text-white cursor-pointer"
           >
-            <ShoppingBag className="h-5 w-5" />
-            {totalItems > 0 && (
-              <span className="absolute -top-1.5 -right-1.5 flex h-4 w-4 items-center justify-center rounded-full bg-foreground text-[10px] font-bold text-background">
-                {totalItems}
-              </span>
-            )}
+            {menuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
           </button>
         </div>
       </div>
-    </nav>
+
+      {/* Mobile Menu */}
+      {menuOpen && (
+        <motion.div
+          initial={{ opacity: 0, height: 0 }}
+          animate={{ opacity: 1, height: "auto" }}
+          exit={{ opacity: 0, height: 0 }}
+          className="md:hidden bg-[rgba(5,5,5,0.95)] backdrop-blur-2xl border-t border-[rgba(255,255,255,0.05)] px-6 py-6"
+        >
+          <nav className="flex flex-col gap-4">
+            {navLinks.map((link) => (
+              <Link
+                key={link.label}
+                href={link.href}
+                onClick={() => setMenuOpen(false)}
+                className="text-sm font-medium text-muted tracking-wide uppercase transition-colors hover:text-white"
+              >
+                {link.label}
+              </Link>
+            ))}
+          </nav>
+        </motion.div>
+      )}
+    </motion.header>
   );
 }

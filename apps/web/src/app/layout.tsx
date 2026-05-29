@@ -1,25 +1,18 @@
 import type { Metadata } from "next";
-import { Poppins, Source_Serif_4 } from "next/font/google";
-import { Navbar } from "../components/Navbar";
-import { CartSidebar } from "../components/CartSidebar";
-import { AIChatbot } from "../components/AIChatbot";
+import { Poppins } from "next/font/google";
 import "./globals.css";
 
 const poppins = Poppins({
   variable: "--font-poppins",
   subsets: ["latin"],
   weight: ["300", "400", "500", "600", "700"],
-});
-
-const sourceSerif = Source_Serif_4({
-  variable: "--font-source-serif",
-  subsets: ["latin"],
-  weight: ["400", "600"],
+  display: "swap",
 });
 
 export const metadata: Metadata = {
-  title: "LuxeVend | Luxury Shopping Reimagined",
-  description: "AI-powered shopping experience designed for modern consumers.",
+  title: "LuxeVend — Curated Commerce, Elevated to Art",
+  description:
+    "A luxury digital commerce ecosystem where high-end design meets technical precision.",
 };
 
 export default function RootLayout({
@@ -28,16 +21,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html
-      lang="en"
-      className={`${poppins.variable} ${sourceSerif.variable} h-full antialiased dark`}
-    >
-      <body className="min-h-full flex flex-col">
-        <Navbar />
-        {children}
-        <CartSidebar />
-        <AIChatbot />
-      </body>
+    <html lang="en" className={`${poppins.variable} dark`}>
+      <body>{children}</body>
     </html>
   );
 }

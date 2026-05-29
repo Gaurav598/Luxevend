@@ -2,115 +2,152 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { Search, SlidersHorizontal, ShoppingBag } from "lucide-react";
+import { motion } from "framer-motion";
+import { ArrowUpRight, SlidersHorizontal, Grid3x3, LayoutList } from "lucide-react";
+import { Navbar } from "../../components/Navbar";
+import { GlassCard, GlassPanel, GlassButton } from "../../components/ui/Glass";
+import { MOCK_PRODUCTS } from "../../lib/mockData";
 
-type Product = {
-  id: string;
-  name: string;
-  slug: string;
-  description: string;
-  basePrice: number;
-  images: string[];
-  category: { name: string };
+const fadeUp = {
+  hidden: { opacity: 0, y: 30 },
+  visible: { opacity: 1, y: 0, transition: { duration: 0.6, ease: [0.22, 1, 0.36, 1] } },
+};
+
+const stagger = {
+  visible: { transition: { staggerChildren: 0.1 } },
 };
 
 export default function CatalogPage() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
-  const [error, setError] = useState(false);
+  const [filter, setFilter] = useState("All");
 
   useEffect(() => {
-    const fetchProducts = async () => {
+    async function load() {
       try {
         const res = await fetch("http://localhost:4000/api/products");
-        if (!res.ok) throw new Error("API not ready");
+        if (!res.ok) throw new Error("API unavailable");
         const json = await res.json();
-        setProducts(json.data);
-      } catch (err) {
-        console.error(err);
-        setError(true);
+        if (json.data?.length > 0) {
+          setProducts(json.data);
+        } else {
+          setProducts(MOCK_PRODUCTS);
+        }
+      } catch {
+        setProducts(MOCK_PRODUCTS);
       } finally {
         setLoading(false);
       }
-    };
-    fetchProducts();
+    }
+    load();
   }, []);
 
+  const categories = ["All", ...new Set(MOCK_PRODUCTS.map((p) => p.category?.name).filter(Boolean))];
+
+  const filtered = filter === "All" ? products : products.filter((p) => p.category?.name === filter);
+
   return (
-    <div className="min-h-screen bg-background pt-24 pb-12">
-      <div className="mx-auto max-w-7xl px-6 lg:px-8">
-        
-        {/* Header & Search */}
-        <div className="mb-12 flex flex-col items-start justify-between gap-6 md:flex-row md:items-center">
-          <div>
-            <h1 className="text-4xl font-semibold tracking-tight text-foreground">
-              Discover <span className="font-serif italic text-muted-foreground">Luxury</span>
+    <main className="min-h-screen bg-background">
+      <Navbar />
+
+      {/* Header */}
+      <section className="pt-24 pb-8 px-6 lg:px-8">
+        <div className="mx-auto max-w-[1400px]">
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
+            <span className="text-xs font-medium uppercase tracking-[0.3em] text-accent mb-4 block">
+              Collection
+            </span>
+            <h1 className="text-4xl font-bold tracking-tight text-white sm:text-6xl mb-4">
+              Explore the Edit
             </h1>
-            <p className="mt-2 text-muted-foreground">Curated collection of premium products.</p>
-          </div>
-          
-          <div className="flex w-full flex-col gap-4 sm:w-auto sm:flex-row">
-            <div className="relative w-full sm:w-72">
-              <Search className="absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
-              <input 
-                type="text" 
-                placeholder="Search products..." 
-                className="w-full rounded-full border border-border bg-card py-2 pl-10 pr-4 text-sm focus:outline-none focus:ring-2 focus:ring-primary"
-              />
-            </div>
-            <button className="flex items-center justify-center gap-2 rounded-full border border-border bg-card px-4 py-2 text-sm font-medium hover:bg-muted">
-              <SlidersHorizontal className="h-4 w-4" />
-              Filters
-            </button>
+            <p className="text-muted text-base max-w-xl">
+              Every piece in our collection is hand-selected for craftsmanship,
+              design integrity, and lasting value.
+            </p>
+          </motion.div>
+        </div>
+      </section>
+
+      {/* Filters */}
+      <section className="px-6 lg:px-8 pb-8">
+        <div className="mx-auto max-w-[1400px]">
+          <div className="flex items-center gap-3 overflow-x-auto pb-2 scrollbar-none">
+            {categories.map((cat) => (
+              <button
+                key={cat}
+                onClick={() => setFilter(cat as string)}
+                className={`flex-shrink-0 rounded-full px-5 py-2 text-xs font-medium tracking-wide transition-all duration-300 cursor-pointer ${
+                  filter === cat
+                    ? "bg-accent text-[#0a0a0a]"
+                    : "bg-[rgba(255,255,255,0.04)] text-muted border border-[rgba(255,255,255,0.06)] hover:bg-[rgba(255,255,255,0.08)] hover:text-white"
+                }`}
+              >
+                {cat}
+              </button>
+            ))}
           </div>
         </div>
+      </section>
 
-        {/* Loading / Error / Grid */}
-        {loading ? (
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {[1, 2, 3, 4, 5, 6, 7, 8].map((n) => (
-              <div key={n} className="animate-pulse flex flex-col gap-4">
-                <div className="aspect-square w-full rounded-2xl bg-muted" />
-                <div className="h-4 w-2/3 rounded bg-muted" />
-                <div className="h-4 w-1/3 rounded bg-muted" />
-              </div>
-            ))}
-          </div>
-        ) : error || products.length === 0 ? (
-          <div className="flex min-h-[40vh] flex-col items-center justify-center rounded-3xl border border-dashed border-border bg-card/50 text-center">
-            <ShoppingBag className="mb-4 h-12 w-12 text-muted-foreground" />
-            <h3 className="text-lg font-medium text-foreground">No products found</h3>
-            <p className="mt-1 text-sm text-muted-foreground">
-              The database is either empty or the backend is offline.
-            </p>
-            <p className="mt-4 text-xs text-muted-foreground">
-              Run <code className="rounded bg-muted px-1.5 py-0.5">docker-compose up -d</code> then seed the database.
-            </p>
-          </div>
-        ) : (
-          <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-4">
-            {products.map((product) => (
-              <Link key={product.id} href={`/catalog/${product.slug}`} className="group flex flex-col gap-4">
-                <div className="relative aspect-square w-full overflow-hidden rounded-2xl bg-muted">
-                  <img
-                    src={product.images[0] || 'https://via.placeholder.com/400'}
-                    alt={product.name}
-                    className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-105"
-                  />
-                  <div className="absolute left-3 top-3 rounded-full bg-white/90 px-3 py-1 text-xs font-semibold text-black backdrop-blur-md">
-                    {product.category?.name || "Premium"}
-                  </div>
+      {/* Product Grid */}
+      <section className="px-6 lg:px-8 pb-16 md:pb-24 lg:pb-32">
+        <div className="mx-auto max-w-[1400px]">
+          {loading ? (
+            <div className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3">
+              {[1, 2, 3, 4, 5, 6].map((n) => (
+                <div key={n} className="animate-pulse">
+                  <div className="aspect-[4/5] rounded-2xl bg-surface-3 mb-4" />
+                  <div className="h-3 w-20 rounded bg-surface-3 mb-2" />
+                  <div className="h-4 w-48 rounded bg-surface-3 mb-2" />
+                  <div className="h-3 w-24 rounded bg-surface-3" />
                 </div>
-                <div>
-                  <h3 className="text-base font-medium text-foreground group-hover:underline">{product.name}</h3>
-                  <p className="mt-1 text-sm text-muted-foreground">₹{product.basePrice.toLocaleString()}</p>
-                </div>
-              </Link>
-            ))}
-          </div>
-        )}
-
-      </div>
-    </div>
+              ))}
+            </div>
+          ) : (
+            <motion.div
+              initial="hidden"
+              animate="visible"
+              variants={stagger}
+              className="grid grid-cols-1 gap-6 sm:grid-cols-2 lg:grid-cols-3"
+            >
+              {filtered.map((product) => (
+                <motion.div key={product.id} variants={fadeUp}>
+                  <Link href={`/catalog/${product.slug}`}>
+                    <GlassCard className="group cursor-pointer">
+                      <div className="relative aspect-[4/5] overflow-hidden">
+                        <img
+                          src={product.images[0]}
+                          alt={product.name}
+                          className="h-full w-full object-cover transition-transform duration-700 group-hover:scale-105"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-[#050505]/60 via-transparent to-transparent opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
+                        {/* Hover overlay */}
+                        <div className="absolute bottom-4 left-4 right-4 opacity-0 translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-500">
+                          <div className="flex items-center justify-center gap-2 rounded-xl bg-[rgba(255,255,255,0.1)] backdrop-blur-xl py-3 text-xs font-medium text-white border border-[rgba(255,255,255,0.1)]">
+                            View Details
+                            <ArrowUpRight className="h-3 w-3" />
+                          </div>
+                        </div>
+                      </div>
+                      <div className="p-5">
+                        <p className="text-[10px] uppercase tracking-[0.2em] text-accent mb-2">
+                          {product.category?.name || product.brand}
+                        </p>
+                        <h3 className="text-base font-medium text-white mb-2 group-hover:text-accent-soft transition-colors duration-300">
+                          {product.name}
+                        </h3>
+                        <p className="text-sm text-muted">
+                          ₹{product.basePrice.toLocaleString("en-IN")}
+                        </p>
+                      </div>
+                    </GlassCard>
+                  </Link>
+                </motion.div>
+              ))}
+            </motion.div>
+          )}
+        </div>
+      </section>
+    </main>
   );
 }

@@ -1,14 +1,12 @@
-import { create } from 'zustand';
-import { persist } from 'zustand/middleware';
+import { create } from "zustand";
+import { persist } from "zustand/middleware";
 
 export interface CartItem {
-  id: string; // product variant id or product id
-  productId: string;
+  id: string;
   name: string;
   price: number;
   quantity: number;
   image: string;
-  variantName?: string;
 }
 
 interface CartStore {
@@ -19,6 +17,7 @@ interface CartStore {
   updateQuantity: (id: string, quantity: number) => void;
   clearCart: () => void;
   toggleCart: () => void;
+  closeCart: () => void;
   getCartTotal: () => number;
 }
 
@@ -29,11 +28,13 @@ export const useCartStore = create<CartStore>()(
       isOpen: false,
       addItem: (item) => {
         set((state) => {
-          const existingItem = state.items.find((i) => i.id === item.id);
-          if (existingItem) {
+          const existing = state.items.find((i) => i.id === item.id);
+          if (existing) {
             return {
               items: state.items.map((i) =>
-                i.id === item.id ? { ...i, quantity: i.quantity + item.quantity } : i
+                i.id === item.id
+                  ? { ...i, quantity: i.quantity + item.quantity }
+                  : i
               ),
               isOpen: true,
             };
@@ -41,27 +42,18 @@ export const useCartStore = create<CartStore>()(
           return { items: [...state.items, item], isOpen: true };
         });
       },
-      removeItem: (id) => {
+      removeItem: (id) =>
+        set((state) => ({ items: state.items.filter((i) => i.id !== id) })),
+      updateQuantity: (id, quantity) =>
         set((state) => ({
-          items: state.items.filter((i) => i.id !== id),
-        }));
-      },
-      updateQuantity: (id, quantity) => {
-        set((state) => ({
-          items: state.items.map((i) =>
-            i.id === id ? { ...i, quantity } : i
-          ),
-        }));
-      },
+          items: state.items.map((i) => (i.id === id ? { ...i, quantity } : i)),
+        })),
       clearCart: () => set({ items: [] }),
       toggleCart: () => set((state) => ({ isOpen: !state.isOpen })),
-      getCartTotal: () => {
-        const items = get().items;
-        return items.reduce((total, item) => total + item.price * item.quantity, 0);
-      },
+      closeCart: () => set({ isOpen: false }),
+      getCartTotal: () =>
+        get().items.reduce((t, i) => t + i.price * i.quantity, 0),
     }),
-    {
-      name: 'luxevend-cart',
-    }
+    { name: "luxevend-cart" }
   )
 );
