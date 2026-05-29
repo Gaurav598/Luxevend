@@ -1,0 +1,70 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: luxevend-web
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: luxevend-web
+  template:
+    metadata:
+      labels:
+        app: luxevend-web
+    spec:
+      containers:
+      - name: web
+        image: luxevend-web:latest
+        ports:
+        - containerPort: 3000
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: luxevend-web-service
+spec:
+  type: LoadBalancer
+  selector:
+    app: luxevend-web
+  ports:
+  - protocol: TCP
+    port: 80
+    targetPort: 3000
+---
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: luxevend-api
+spec:
+  replicas: 3
+  selector:
+    matchLabels:
+      app: luxevend-api
+  template:
+    metadata:
+      labels:
+        app: luxevend-api
+    spec:
+      containers:
+      - name: api
+        image: luxevend-api:latest
+        ports:
+        - containerPort: 4000
+        env:
+        - name: DATABASE_URL
+          valueFrom:
+            secretKeyRef:
+              name: luxevend-secrets
+              key: database-url
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: luxevend-api-service
+spec:
+  selector:
+    app: luxevend-api
+  ports:
+  - protocol: TCP
+    port: 4000
+    targetPort: 4000
